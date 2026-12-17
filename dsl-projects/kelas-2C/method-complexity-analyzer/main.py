@@ -55,6 +55,50 @@ def analyze_params_and_statements(method_tree: Tree) -> dict:
         "statement_count": statement_count,
     }
 
+def compute_max_nesting(node, current_depth: int = 0) -> int:
+    """Menghitung kedalaman nesting percabangan maksimum secara rekursif."""
+    if not isinstance(node, Tree):
+        return current_depth
+
+    if node.data == "if_stmt":
+        max_depth = current_depth + 1
+        # child[1] adalah block milik if
+        max_depth = max(max_depth, compute_max_nesting(node.children[1], current_depth + 1))
+
+        # child[2] (opsional) adalah else_if_branch atau else_branch
+        if len(node.children) == 3:
+            else_node = node.children[2]
+            if else_node.data == "else_if_branch":
+                # else if sejajar (tidak menambah kedalaman nesting)
+                max_depth = max(max_depth, compute_max_nesting(else_node.children[0], current_depth))
+            elif else_node.data == "else_branch":
+                max_depth = max(max_depth, compute_max_nesting(else_node.children[0], current_depth + 1))
+        return max_depth
+
+    if node.data == "switch_stmt":
+        max_depth = current_depth + 1
+        for child in node.children[1:]:
+            max_depth = max(max_depth, compute_max_nesting(child, current_depth + 1))
+        return max_depth
+
+    max_depth = current_depth
+    for child in node.children:
+        max_depth = max(max_depth, compute_max_nesting(child, current_depth))
+    return max_depth
+
+def analyze_branches_and_nesting(method_tree: Tree) -> dict:
+    """Menghitung jumlah percabangan, Cyclomatic Complexity (1 + P), dan nesting depth."""
+    if_count = sum(1 for _ in method_tree.find_data("if_stmt"))
+    case_count = sum(1 for _ in method_tree.find_data("case_clause"))
+    branch_count = if_count + case_count
+    cyclomatic_complexity = 1 + branch_count
+    max_nesting_depth = compute_max_nesting(method_tree, 0)
+
+    return {
+        "branch_count": branch_count,
+        "cyclomatic_complexity": cyclomatic_complexity,
+        "max_nesting_depth": max_nesting_depth,
+    }
 
 def run_validator(source_code: str) -> None:
     """Menjalankan proses parsing terhadap kode DSL."""
@@ -71,10 +115,28 @@ def run_validator(source_code: str) -> None:
 
     print("Parsing berhasil! Daftar method ditemukan:")
     for method_tree in tree.find_data("method_decl"):
-        metrics = analyze_params_and_statements(method_tree)
+        part1 = analyze_params_and_statements(method_tree)
+        part2 = analyze_branches_and_nesting(method_tree)
+        metrics = {**part1, **part2}
 
         print(f"- Method: {metrics['name']}")
         print(f"  Parameter: {metrics['params']}")
         print(f"  Jumlah Parameter: {metrics['param_count']}")
         print(f"  Parameter Duplikat: {metrics['duplicate_params']}")
         print(f"  Jumlah Statement: {metrics['statement_count']}")
+        print(f"  Jumlah Percabangan: {metrics['branch_count']}")
+        print(f"  Cyclomatic Complexity: {metrics['cyclomatic_complexity']}")
+        print(f"  Max Nesting Depth: {metrics['max_nesting_depth']}")
+
+if __name__ == "__main__":
+    if len(sys.argv) > 1:
+        input_path = Path(sys.argv[1])
+        code = input_path.read_text(encoding="utf-8")
+    else:
+        code = """
+        method hitungTotal(harga, qty) {
+            var total = harga * qty;
+            return total;
+        }
+        """
+    run_validator(code)
