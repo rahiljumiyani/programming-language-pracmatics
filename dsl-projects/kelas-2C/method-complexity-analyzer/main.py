@@ -13,6 +13,13 @@ EXECUTABLE_STATEMENTS = {
     "switch_stmt",
 }
 
+# Konstanta Batas Standar Acuan
+# - Clean Code (Martin, 2008): MAX_PARAMS = 3, MAX_STATEMENTS = 20, MAX_NESTING_DEPTH = 2
+# - McCabe (1976) / NIST SP 500-235 (1996): MAX_CYCLOMATIC_COMPLEXITY = 10
+MAX_PARAMS = 3
+MAX_STATEMENTS = 20
+MAX_CYCLOMATIC_COMPLEXITY = 10
+MAX_NESTING_DEPTH = 2
 
 def load_parser() -> Lark:
     """Memuat grammar.lark dan membuat objek parser Lark (LALR)."""
@@ -100,8 +107,65 @@ def analyze_branches_and_nesting(method_tree: Tree) -> dict:
         "max_nesting_depth": max_nesting_depth,
     }
 
+def validate_method(metrics: dict) -> dict:
+    """Memvalidasi metrik method terhadap standar acuan."""
+    violations = []
+
+    if metrics["param_count"] > MAX_PARAMS:
+        violations.append(
+            f"[PARAM] Jumlah parameter ({metrics['param_count']}) melebihi batas maksimal ({MAX_PARAMS}). "
+            "Saran: Gabungkan parameter terkait ke dalam objek/parameter object (Clean Code)."
+        )
+
+    if metrics["duplicate_params"]:
+        dup_str = ", ".join(metrics["duplicate_params"])
+        violations.append(
+            f"[SEMANTIC] Terdapat nama parameter duplikat: {dup_str}. "
+            "Saran: Gunakan nama parameter yang unik."
+        )
+
+    if metrics["statement_count"] > MAX_STATEMENTS:
+        violations.append(
+            f"[STATEMENT] Jumlah statement ({metrics['statement_count']}) melebihi batas maksimal ({MAX_STATEMENTS}). "
+            "Saran: Pecah method menjadi beberapa helper method kecil (Extract Method)."
+        )
+
+    if metrics["cyclomatic_complexity"] > MAX_CYCLOMATIC_COMPLEXITY:
+        violations.append(
+            f"[COMPLEXITY] Cyclomatic Complexity ({metrics['cyclomatic_complexity']}) melebihi batas maksimal "
+            f"({MAX_CYCLOMATIC_COMPLEXITY}). Saran: Sederhanakan percabangan atau gunakan polymorphism/lookup."
+        )
+
+    if metrics["max_nesting_depth"] > MAX_NESTING_DEPTH:
+        violations.append(
+            f"[NESTING] Kedalaman nesting ({metrics['max_nesting_depth']}) melebihi batas maksimal "
+            f"({MAX_NESTING_DEPTH}). Saran: Gunakan guard clause (early return) untuk mengurangi nesting."
+        )
+
+    return {
+        "status": "VALID" if not violations else "INVALID",
+        "violations": violations,
+    }
+
+
+def print_report(metrics: dict, result: dict) -> None:
+    """Menampilkan laporan hasil analisis dan validasi secara rapi."""
+    print("=" * 60)
+    print(f"Method               : {metrics['name']}({', '.join(metrics['params'])})")
+    print(f"Jumlah Parameter     : {metrics['param_count']} (maks {MAX_PARAMS})")
+    print(f"Jumlah Statement     : {metrics['statement_count']} (maks {MAX_STATEMENTS})")
+    print(f"Jumlah Percabangan   : {metrics['branch_count']}")
+    print(f"Cyclomatic Complexity: {metrics['cyclomatic_complexity']} (maks {MAX_CYCLOMATIC_COMPLEXITY})")
+    print(f"Max Nesting Depth    : {metrics['max_nesting_depth']} (maks {MAX_NESTING_DEPTH})")
+    print(f"Status Validasi      : {result['status']}")
+    if result["violations"]:
+        print("Pelanggaran:")
+        for i, msg in enumerate(result["violations"], start=1):
+            print(f"  {i}. {msg}")
+    print("=" * 60)
+
 def run_validator(source_code: str) -> None:
-    """Menjalankan proses parsing terhadap kode DSL."""
+    """Menjalankan proses parsing, analisis semantik, dan validasi terhadap kode DSL."""
     parser = load_parser()
     try:
         tree = parser.parse(source_code)
@@ -118,15 +182,8 @@ def run_validator(source_code: str) -> None:
         part1 = analyze_params_and_statements(method_tree)
         part2 = analyze_branches_and_nesting(method_tree)
         metrics = {**part1, **part2}
-
-        print(f"- Method: {metrics['name']}")
-        print(f"  Parameter: {metrics['params']}")
-        print(f"  Jumlah Parameter: {metrics['param_count']}")
-        print(f"  Parameter Duplikat: {metrics['duplicate_params']}")
-        print(f"  Jumlah Statement: {metrics['statement_count']}")
-        print(f"  Jumlah Percabangan: {metrics['branch_count']}")
-        print(f"  Cyclomatic Complexity: {metrics['cyclomatic_complexity']}")
-        print(f"  Max Nesting Depth: {metrics['max_nesting_depth']}")
+        result = validate_method(metrics)
+        print_report(metrics, result)
 
 if __name__ == "__main__":
     if len(sys.argv) > 1:
