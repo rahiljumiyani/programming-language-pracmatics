@@ -1,4 +1,4 @@
-
+import re
 import sys
 import json
 from pathlib import Path
@@ -190,6 +190,109 @@ def extract_imports(file_path, parser):
     return imports
 
 
+def resolve_module(module_name, root_path):
+    """Mencari file Python yang sesuai dengan nama modul."""
+    module_path = root_path.joinpath(*module_name.split("."))
+
+    candidates = [
+        module_path.with_suffix(".py"),
+        module_path / "__init__.py",
+    ]
+
+    for candidate in candidates:
+        if candidate.is_file():
+            return candidate.resolve()
+
+    return None
+
+
+def resolve_imports(import_statements, root_path):
+    """Mengubah pernyataan import menjadi path file internal."""
+    dependencies = set()
+
+    for statement in import_statements:
+        statement = statement.strip()
+
+        # Menangani: import module atau import module.submodule
+        if statement.startswith("import "):
+            imported_modules = statement[len("import "):]
+
+            for item in imported_modules.split(","):
+                module_name = item.strip().split(" as ")[0].strip()
+
+                target = resolve_module(module_name, root_path)
+
+                if target:
+                    dependencies.add(target)
+
+        # Menangani: from package import module
+        elif statement.startswith("from "):
+            match = re.match(
+                r"from\s+([\w.]+)\s+import\s+(.+)",
+                statement,
+                re.DOTALL,
+            )
+
+            if not match:
+                continue
+
+            module_name = match.group(1)
+            imported_names = match.group(2)
+
+            # Menghapus tanda kurung pada multiline import.
+            imported_names = imported_names.strip().strip("()")
+
+            base_module = resolve_module(module_name, root_path)
+
+            if base_module:
+                dependencies.add(base_module)
+
+            # Memeriksa apakah nama yang diimpor merupakan submodul.
+            for item in imported_names.split(","):
+                imported_name = item.strip().split(" as ")[0].strip()
+
+                if not imported_name or imported_name == "*":
+                    continue
+
+                if not imported_name.isidentifier():
+                    continue
+
+                full_module_name = f"{module_name}.{imported_name}"
+                target = resolve_module(full_module_name, root_path)
+
+                if target:
+                    dependencies.add(target)
+
+    return dependencies
+
+
+def build_dependency_graph(config, config_path):
+    """Membangun graph dependency antarfile Python."""
+    files = find_python_files(config, config_path)
+    parser = create_python_parser()
+    root_path = resolve_root(config, config_path)
+
+    graph = {}
+
+    for file_path in files:
+        relative_path = file_path.relative_to(root_path).as_posix()
+
+        import_statements = extract_imports(file_path, parser)
+
+        resolved_dependencies = resolve_imports(
+            import_statements,
+            root_path,
+        )
+
+        graph[relative_path] = sorted(
+            dependency.relative_to(root_path).as_posix()
+            for dependency in resolved_dependencies
+            if dependency != file_path.resolve()
+        )
+
+    return graph
+
+
 def analyze_dependencies(config, config_path):
     """Menganalisis import seluruh file Python yang ditemukan."""
     files = find_python_files(config, config_path)
@@ -228,10 +331,10 @@ def parse_config(config_path):
 
         print("Validasi semantik berhasil.")
 
-        dependencies = analyze_dependencies(config, config_path)
+        dependency_graph = build_dependency_graph(config, config_path)
 
-        print("\nHasil analisis dependency:")
-        print(json.dumps(dependencies, indent=4))
+        print("\nHasil dependency graph:")
+        print(json.dumps(dependency_graph, indent=4))
 
         print("\nHasil konfigurasi:")
         print(json.dumps(config, indent=4))
