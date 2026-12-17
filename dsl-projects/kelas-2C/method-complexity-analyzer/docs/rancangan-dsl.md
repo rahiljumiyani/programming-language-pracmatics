@@ -98,3 +98,41 @@ arg_list: expr ("," expr)*
 Grammar tersebut mendefinisikan bahwa sebuah program DSL dapat memiliki satu atau lebih deklarasi method. Setiap method memiliki nama, daftar parameter yang bersifat opsional, serta blok yang berisi statement.
 
 Grammar dasar ini menjadi fondasi untuk pengembangan struktur percabangan dan aturan analisis semantik pada bagian selanjutnya.
+
+**8. Standar Acuan Percabangan dan Nesting**
+
+Selain ketentuan parameter dan statement pada bagian sebelumnya, analisis kompleksitas method juga merujuk pada standar percabangan dan kedalaman *nesting* berikut:
+
+1. **Cyclomatic Complexity — McCabe (1976) & NIST SP 500-235 (1996):**
+   Mengukur kompleksitas percabangan berdasarkan jumlah jalur eksekusi independen di dalam method dengan rumus $V(G) = 1 + P$, di mana $P$ adalah jumlah titik percabangan (`if`, `else if`, dan `case`). Cabang `else` dan `default` tidak menambah nilai $P$ karena bukan kondisi keputusan baru. Berdasarkan *NIST Special Publication 500-235* (Watson & McCabe, 1996), batas kompleksitas yang disarankan adalah $V(G) \le 10$ (maksimal 9 percabangan) agar method tetap mudah diuji dan rendah risiko kesalahan.
+2. **Kedalaman Nesting — Clean Code (Martin, 2008, Bab 3: *Blocks and Indenting*):**
+   Blok percabangan bersarang (*nested*) di dalam fungsi sebaiknya dijaga tetap dangkal (maksimal 2 level) agar alur logika mudah diikuti tanpa perlu melacak indentasi yang terlalu dalam.
+
+**9. Tabel Pemetaan Standar Acuan → Elemen Grammar → Rules Validasi**
+
+| No | Aturan (Rule) | Elemen Grammar Terkait | Batas Valid | Standar Acuan |
+|---|---|---|---|---|
+| 1 | `MAX_PARAMS` | `method_decl`, `param_list`, `param` | $\le 3$ parameter | *Clean Code* (Martin, 2008 — Bab 3: *Function Arguments*)|
+| 2 | `UNIQUE_PARAMS` | `param_list`, `param` | Tanpa duplikasi nama | Prinsip semantik dasar bahasa pemrograman |
+| 3 | `MAX_STATEMENTS` | `block`, `statement` (`var_decl`, `assign_stmt`, `return_stmt`, `call_stmt`, `if_stmt`, `switch_stmt`) | $\le 20$ statement | *Clean Code* (Martin, 2008 — Bab 3: *Small!*) |
+| 4 | `MAX_CYCLOMATIC` | `if_stmt`, `else_part` (`else_if_branch`), `case_clause` | $V(G) = 1 + P \le 10$ (maks 9 percabangan) | McCabe (1976) & NIST SP 500-235 (Watson & McCabe, 1996) |
+| 5 | `MAX_NESTING` | `if_stmt`, `else_part` (`else_if_branch`, `else_branch`), `switch_stmt`, `block` | $\le 2$ level | *Clean Code* (Martin, 2008 — Bab 3: *Blocks and Indenting*) |
+
+**10. Contoh Sintaks DSL yang Disepakati**
+
+Berikut contoh sintaks DSL valid sederhana yang mencakup deklarasi method, parameter, statement dasar, dan percabangan dengan kompleksitas serta kedalaman *nesting* yang memenuhi seluruh aturan:
+
+```text
+method cekStatusDiskon(total, member) {
+    var potongan = 0;
+    if (total >= 500) {
+        if (member == true) {
+            potongan = 20;
+        } else {
+            potongan = 10;
+        }
+    } else {
+        potongan = 0;
+    }
+    return potongan;
+}
