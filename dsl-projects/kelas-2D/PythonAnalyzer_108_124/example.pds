@@ -1,0 +1,18 @@
+project "my_python_app" {
+    root = "./my_python_app"
+
+    include = [
+        "**/*.py"
+    ]
+
+    exclude = [
+        "**/__pycache__/**",
+        "**/venv/**",
+        "**/.venv/**"
+    ]
+
+    output {
+        json = "./reports/dependencies.json"
+        graph = "./reports/dependencies.html"
+    }
+}
