@@ -1,0 +1,38 @@
+// grammar.lark - Grammar DSL Java Naming Validator
+// PIC: Muhamad Akmal Rizqillah (draf v1 untuk evaluasi kemajuan)
+// Setiap aturan di grammar harus bisa memuat ID aturan R01-R15 dari docs/rancangan-dsl.md.
+
+start: pattern_def* rule_def+
+
+pattern_def: "pattern" NAME "=" REGEX
+
+rule_def: "rule" RULE_ID "for" targets "{" condition+ severity message "}"
+
+targets: target ("," target)*
+!target: "package" | "class" | "interface" | "enum" | "method" | "constant"
+       | "enum_constant" | "field" | "parameter" | "local_variable"
+       | "type_variable" | "constructor" | "identifier"
+
+condition: "match" pattern      -> match_cond
+         | "forbid" pattern     -> forbid_cond
+         | "min_length" INT     -> min_length_cond
+         | "allow" name_list    -> allow_cond
+         | "same_as" "class"    -> same_as_class
+
+?pattern: REGEX | NAME
+name_list: STRING ("," STRING)*
+
+severity: "severity" LEVEL
+message: "message" STRING
+
+LEVEL: "error" | "warning"
+RULE_ID: /R[0-9]{2}/
+NAME: /[A-Za-z_][A-Za-z0-9_]*/
+REGEX: /\/(\\.|[^\/\\\n])+\//
+STRING: /"[^"\n]*"/
+COMMENT: /#[^\n]*/
+
+%import common.INT
+%import common.WS
+%ignore WS
+%ignore COMMENT
