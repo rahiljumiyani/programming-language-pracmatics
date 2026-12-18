@@ -3,7 +3,7 @@
 
 ## 1. Identitas Proyek
 - Nama DSL: PyDepSpec (Python Dependency Specification Language)
-- Nama Kelompok: 
+- Nama Kelompok: 11
 - Anggota Kelompok: Kayla Mutiara Budiman, Zahra Azkiya Rahmani
 - Kelas: 2D
 - Topik DSL: Bahasa khusus untuk mengatur konfigurasi analisis dependensi antarfile dalam repository Python.
@@ -41,7 +41,15 @@ Tujuan pengembangan PyDepSpec adalah:
 
 ## 4. Rancangan DSL
 
-PyDepSpec merupakan Domain-Specific Language (DSL) deklaratif yang dirancang untuk mengatur konfigurasi proses analisis dependensi antarfile Python dalam sebuah repository. Pengguna dapat menentukan konfigurasi analisis melalui sintaks yang telah ditentukan tanpa perlu mengubah kode program Python Dependency Analyzer.
+## 4. Pengantar
+
+Proyek ini mengembangkan **Python Dependency Analyzer** dengan bahasa konfigurasi khusus bernama **PyDepSpec (Python Dependency Specification Language)**. PyDepSpec dirancang untuk membantu pengguna menentukan konfigurasi analisis dependensi antarfile Python tanpa harus mengubah kode program analyzer secara langsung.
+
+Secara umum, pengguna terlebih dahulu menuliskan konfigurasi proyek dalam file PyDepSpec. Konfigurasi tersebut kemudian diproses oleh program untuk menentukan direktori yang akan dianalisis, pola file yang disertakan atau dikecualikan, serta lokasi penyimpanan hasil analisis.
+
+Setelah konfigurasi dinyatakan valid, Python Dependency Analyzer akan membaca source code Python, mendeteksi pernyataan import, dan mengidentifikasi hubungan dependensi antarfile. Hasil analisis selanjutnya direncanakan dapat disimpan dalam format JSON dan ditampilkan melalui visualisasi graf.
+
+Untuk mendukung proses tersebut, proyek ini memanfaatkan beberapa teknologi, yaitu Python, Lark, Tree-sitter, Graphviz, dan JSON. Setiap teknologi memiliki peran yang berbeda dan saling terhubung dalam proses analisis dependensi.
 
 ### 4.1 Karakteristik DSL
 
@@ -207,7 +215,7 @@ Pemeriksaan semantic yang melibatkan sistem berkas dilakukan pada saat program d
 
 ## 7. Implementasi
 
-PyDepSpec diimplementasikan menggunakan bahasa pemrograman Python dengan bantuan library Lark untuk melakukan parsing konfigurasi DSL.
+PyDepSpec dan Python Dependency Analyzer diimplementasikan menggunakan bahasa pemrograman Python dengan memanfaatkan beberapa teknologi pendukung. Teknologi tersebut digunakan untuk memproses konfigurasi DSL, membaca source code Python, menganalisis hubungan dependensi, serta menghasilkan keluaran analisis.
 
 Implementasi dibagi menjadi beberapa komponen:
 
@@ -230,6 +238,34 @@ Selanjutnya, data dependensi dapat disimpan dalam format JSON dan divisualisasik
 | Tree-sitter | Parsing source code Python |
 | Graphviz | Visualisasi hubungan dependensi |
 | JSON | Penyimpanan hasil analisis |
+
+1. Python
+
+    Python merupakan bahasa pemrograman utama yang digunakan untuk membangun keseluruhan sistem. Python digunakan untuk menghubungkan setiap komponen, mulai dari membaca file konfigurasi, menjalankan parsing dan semantic analysis, memindai file Python, melakukan resolusi modul, hingga menghasilkan keluaran analisis.
+
+2. Lark
+
+    Lark merupakan library Python yang digunakan untuk membuat parser berdasarkan aturan grammar. Dalam proyek ini, Lark berfungsi membaca file konfigurasi PyDepSpec dan memeriksa apakah susunan sintaksnya sesuai dengan aturan yang telah ditentukan.
+
+    Mekanismenya dimulai dengan membaca aturan pada file grammar.lark. Selanjutnya, Lark memproses konfigurasi PyDepSpec berdasarkan aturan tersebut dan menghasilkan parse tree. Parse tree kemudian diolah menjadi struktur data Python agar nilai konfigurasi dapat digunakan oleh komponen berikutnya.
+
+3. Tree-sitter
+
+    Tree-sitter merupakan parser yang digunakan untuk membaca struktur sintaksis source code Python. Teknologi ini digunakan untuk menemukan pernyataan import dan from ... import ... pada setiap file Python yang dianalisis.
+
+    Mekanismenya adalah setiap source code Python diproses menggunakan parser Tree-sitter dengan grammar Python. Hasil parsing berupa syntax tree yang kemudian diperiksa untuk menemukan node import. Informasi import tersebut digunakan sebagai dasar untuk mengidentifikasi hubungan dependensi antarfile.
+
+4. Graphviz
+
+    Graphviz merupakan teknologi yang digunakan untuk memvisualisasikan hubungan antarfile dalam bentuk graf. Dalam proyek ini, Graphviz direncanakan digunakan untuk menggambarkan file sebagai node dan hubungan dependensi sebagai edge.
+
+    Data hubungan dependensi yang telah dibangun oleh analyzer akan diterjemahkan menjadi representasi graf. Representasi tersebut kemudian diproses oleh Graphviz untuk menghasilkan visualisasi yang mempermudah pengguna memahami hubungan antarfile dalam proyek Python.
+
+5. JSON (JavaScript Object Notation)
+
+    JSON merupakan format pertukaran data berbasis teks yang digunakan sebagai salah satu format keluaran analisis. Dalam proyek ini, JSON direncanakan digunakan untuk menyimpan informasi dependency graph secara terstruktur.
+
+    Data hasil analisis akan disusun dalam bentuk pasangan key dan value, dengan nama file sebagai key dan daftar file yang menjadi dependensinya sebagai value. Format ini memungkinkan hasil analisis dibaca kembali atau digunakan oleh aplikasi lain.
 
 Implementasi akan dikembangkan secara bertahap, dimulai dari parser dan semantic analysis sebelum diintegrasikan dengan analyzer.
 
