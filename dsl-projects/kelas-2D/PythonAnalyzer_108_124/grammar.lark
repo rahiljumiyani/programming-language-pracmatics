@@ -1,0 +1,18 @@
+start: project_decl
+
+project_decl: "project" ESCAPED_STRING "{" root_decl include_decl exclude_decl? output_decl "}"
+
+root_decl: "root" "=" ESCAPED_STRING
+include_decl: "include" "=" string_list
+exclude_decl: "exclude" "=" string_list
+
+output_decl: "output" "{" json_decl graph_decl "}"
+json_decl: "json" "=" ESCAPED_STRING
+graph_decl: "graph" "=" ESCAPED_STRING
+
+string_list: "[" [ESCAPED_STRING ("," ESCAPED_STRING)* [","]] "]"
+
+%import common.ESCAPED_STRING
+%import common.WS
+%ignore WS
+%ignore /#[^\n]*/
