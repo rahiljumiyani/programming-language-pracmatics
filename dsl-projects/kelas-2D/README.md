@@ -11,7 +11,6 @@ Domain-Specific Language (DSL) mahasiswa Kelas 2D.
 - Setiap proyek wajib menyertakan implementasi menggunakan Python dan Lark.
 - Setiap proyek wajib menyertakan test cases dan hasil pengujian.
 
-
 ## Panduan Proyek DSL
 
 1. [Buka Template Proyek DSL](templates/README.md)

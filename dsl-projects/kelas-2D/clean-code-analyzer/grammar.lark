@@ -1,0 +1,44 @@
+// CleanCheck DSL Grammar (Lark EBNF)
+// Memisahkan validasi struktur (sintaks) dari validasi aturan Clean Code (semantik CC01-CC07).
+
+start: config_block? module_decl+
+
+config_block: "config" "{" config_item+ "}"
+config_item: CONFIG_KEY ":" INT
+CONFIG_KEY: "max_params" | "max_lines" | "max_nesting"
+
+module_decl: "module" IDENT "{" module_member* "}"
+?module_member: const_decl
+              | class_decl
+              | function_decl
+
+const_decl: "const" IDENT "=" SIGNED_NUMBER
+
+class_decl: "class" IDENT "{" class_member* "}"
+?class_member: const_decl
+             | function_decl
+
+function_decl: "function" IDENT "(" param_list? ")" "{" function_prop+ "}"
+param_list: IDENT ("," IDENT)*
+
+?function_prop: lines_prop
+              | nesting_prop
+              | vars_prop
+              | literals_prop
+
+lines_prop: "lines" ":" INT
+nesting_prop: "nesting" ":" INT
+vars_prop: "vars" ":" ident_list
+literals_prop: "literals" ":" number_list
+
+ident_list: IDENT ("," IDENT)*
+number_list: SIGNED_NUMBER ("," SIGNED_NUMBER)*
+
+IDENT: /[A-Za-z_][A-Za-z0-9_]*/
+COMMENT: /#[^\n]*/
+
+%import common.INT
+%import common.SIGNED_NUMBER
+%import common.WS
+%ignore WS
+%ignore COMMENT
