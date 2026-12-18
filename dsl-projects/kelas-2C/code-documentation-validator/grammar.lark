@@ -1,0 +1,26 @@
+start: check_block+
+
+check_block: "CHECK" TARGET requirement+ "END"
+
+TARGET: "CLASSES" | "FUNCTIONS"
+
+requirement: docstring_rule
+           | args_rule
+           | returns_rule
+           | yields_rule
+           | summary_punct_rule
+           | summary_length_rule
+           | summary_blank_rule
+
+docstring_rule:      "REQUIRE" "DOCSTRING"
+args_rule:           "REQUIRE" "ARGS" "DOCUMENTED"
+returns_rule:        "REQUIRE" "RETURNS" "WHEN" "RETURNING" "VALUE"
+yields_rule:         "REQUIRE" "YIELDS" "WHEN" "GENERATOR"
+summary_punct_rule:  "REQUIRE" "SUMMARY" "PUNCTUATION"
+summary_length_rule: "REQUIRE" "SUMMARY" "MAX" "LENGTH" NUMBER
+summary_blank_rule:  "REQUIRE" "BLANK" "LINE" "AFTER" "SUMMARY"
+
+NUMBER: /[0-9]+/
+
+%import common.WS
+%ignore WS
