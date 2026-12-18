@@ -1,0 +1,65 @@
+
+// ========================================
+// GRAMMAR SELECT DAN WHERE
+// SQL QUERY VALIDATION DSL
+// ========================================
+
+// Struktur utama query
+start: select_statement
+
+select_statement: "SELECT"i select_list "FROM"i table_name [where_clause] ";"
+
+// Daftar kolom
+?select_list: "*"
+            | column_ref ("," column_ref)*
+
+// Nama tabel
+table_name: NAME
+
+// Klausa WHERE
+where_clause: "WHERE"i condition
+
+// Prioritas operator logika
+?condition: or_expr
+
+?or_expr: and_expr ("OR"i and_expr)*
+
+?and_expr: not_expr ("AND"i not_expr)*
+
+?not_expr: "NOT"i not_expr
+         | "(" condition ")"
+         | predicate
+
+// Kondisi perbandingan
+?predicate: value comparison_op value
+          | value "IS"i "NULL"i
+          | value "IS"i "NOT"i "NULL"i
+
+// Nilai yang dibandingkan
+?value: column_ref
+      | literal
+
+// Referensi kolom
+column_ref: NAME ("." NAME)?
+
+// Operator perbandingan
+comparison_op: "="
+             | "!="
+             | "<>"
+             | "<"
+             | ">"
+             | "<="
+             | ">="
+
+// Literal
+?literal: SQL_STRING
+        | SIGNED_NUMBER
+
+// Token
+NAME: /[A-Za-z_][A-Za-z0-9_]*/
+SQL_STRING: /'([^']|'')*'/
+
+%import common.SIGNED_NUMBER
+%import common.WS
+
+%ignore WS
