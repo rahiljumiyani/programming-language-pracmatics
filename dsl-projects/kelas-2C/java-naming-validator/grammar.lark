@@ -1,0 +1,100 @@
+// =============================================================================
+// Java Naming Convention DSL - Grammar EBNF (Draft v0.1, LALR(1))
+// Proyek EAS Programming Language Pragmatics (PLP) - Kelas 2C
+// Topik #2: Java Naming Convention DSL
+// =============================================================================
+
+start: statement+
+
+statement: policy_block
+         | validate_block
+
+// -----------------------------------------------------------------------------
+// 1. Blok Kebijakan Penamaan (Policy Block)
+// -----------------------------------------------------------------------------
+
+policy_block: "policy" IDENT "{" rule_block+ "}"
+
+rule_block: "rule" "for" TARGET_KIND "{" directive+ "}"
+
+directive: case_directive
+         | length_directive
+         | forbid_char_directive
+         | forbid_prefix_directive
+         | require_modifier_directive
+         | allow_single_char_directive
+         | strict_acronym_directive
+
+case_directive: "case" CASE_STYLE ";"
+length_directive: "length" SIGNED_INT ".." SIGNED_INT ";"
+forbid_char_directive: "forbid_char" string_list ";"
+forbid_prefix_directive: "forbid_prefix" string_list ";"
+require_modifier_directive: "require_modifier" modifier_list ";"
+allow_single_char_directive: "allow_single_char" string_list ";"
+strict_acronym_directive: "strict_acronym" BOOL ";"
+
+string_list: STRING ("," STRING)*
+modifier_list: MODIFIER ("," MODIFIER)*
+
+// -----------------------------------------------------------------------------
+// 2. Blok Validasi Deklarasi Java (Validate Block)
+// -----------------------------------------------------------------------------
+
+validate_block: "validate" "using" IDENT "{" member_decl+ "}"
+
+member_decl: modifiers member_body
+
+modifiers: MODIFIER*
+
+member_body: class_decl
+           | constant_decl
+           | variable_decl
+           | method_decl
+
+class_decl: "class" IDENT "{" member_decl* "}"
+constant_decl: "constant" type_spec IDENT ";"
+variable_decl: "variable" type_spec IDENT ";"
+method_decl: "method" type_spec IDENT "(" param_list? ")" "{" local_decl* "}"
+
+param_list: param_decl ("," param_decl)*
+param_decl: "param" type_spec IDENT
+
+local_decl: modifiers local_body
+
+local_body: constant_decl
+          | variable_decl
+
+// Spesifikasi tipe Java: primitif, objek, qualified name, generik, dan array
+type_spec: qualified_name generic_args? array_dim*
+qualified_name: IDENT ("." IDENT)*
+generic_args: "<" type_spec ("," type_spec)* ">"
+array_dim: "[" "]"
+
+// -----------------------------------------------------------------------------
+// 3. Terminal dan Aturan Leksikal
+// -----------------------------------------------------------------------------
+
+TARGET_KIND: "class" | "method" | "variable" | "constant"
+
+CASE_STYLE: "UpperCamelCase" | "lowerCamelCase" | "UPPER_SNAKE_CASE"
+
+MODIFIER: "public" | "protected" | "private" | "static" | "final" | "abstract"
+
+BOOL: "true" | "false"
+
+// Identifier ASCII umum (menerima '_', '$', dan keyword Java di level lexer
+// agar pelanggaran semantik dilaporkan dengan baris dan kolom yang akurat).
+IDENT: /[A-Za-z_$][A-Za-z0-9_$]*/
+
+STRING: ESCAPED_STRING
+
+LINE_COMMENT: /\/\/[^\n]*/
+HASH_COMMENT: /#[^\n]*/
+
+%import common.ESCAPED_STRING
+%import common.SIGNED_INT
+%import common.WS
+
+%ignore WS
+%ignore LINE_COMMENT
+%ignore HASH_COMMENT
