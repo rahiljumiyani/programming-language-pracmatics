@@ -1,0 +1,74 @@
+// =========================================================
+// Grammar DSL: Method Complexity Analyzer
+// Struktur Method, Parameter & Statement Dasar
+// =========================================================
+
+start: method_decl+
+
+method_decl: "method" NAME "(" param_list? ")" block
+
+param_list: param ("," param)*
+param: NAME
+
+block: "{" statement* "}"
+
+?statement: var_decl
+          | assign_stmt
+          | return_stmt
+          | call_stmt
+          | if_stmt
+          | switch_stmt
+
+// --- Statement dasar (masing-masing diakhiri ;) ---
+var_decl: "var" NAME ("=" expr)? ";"
+assign_stmt: NAME "=" expr ";"
+return_stmt: "return" expr? ";"
+call_stmt: NAME "(" arg_list? ")" ";"
+
+arg_list: expr ("," expr)*
+
+// --- Percabangan ---
+if_stmt: "if" "(" condition ")" block else_part?
+?else_part: "else" if_stmt -> else_if_branch | "else" block -> else_branch
+switch_stmt: "switch" "(" expr ")" "{" case_clause* default_clause? "}"
+case_clause: "case" literal ":" statement* break_stmt?
+default_clause: "default" ":" statement* break_stmt?
+break_stmt: "break" ";"
+
+// --- Ekspresi & Kondisi (bertingkat agar bebas ambiguitas LALR) ---
+?condition: or_expr
+?or_expr: and_expr (OR_OP and_expr)*
+?and_expr: not_expr (AND_OP not_expr)*
+?not_expr: "!" not_expr -> not_op
+         | comparison
+?comparison: expr (COMP_OP expr)?
+
+// --- Ekspresi aritmetika & nilai dasar ---
+?expr: term (ADD_OP term)*
+?term: factor (MUL_OP factor)*
+?factor: literal
+       | "-" factor             -> unary_minus
+       | NAME "(" arg_list? ")" -> func_call
+       | NAME                   -> var_ref
+       | "(" condition ")"
+
+?literal: NUMBER
+        | STRING
+        | BOOLEAN
+
+// --- Terminals dasar ---
+OR_OP: "||"
+AND_OP: "&&"
+COMP_OP: "==" | "!=" | "<=" | ">=" | "<" | ">"
+ADD_OP: "+" | "-"
+MUL_OP: "*" | "/"
+
+BOOLEAN.2: "true" | "false"
+NUMBER: /\d+(\.\d+)?/
+STRING: /"[^"]*"/
+NAME: /[a-zA-Z_][a-zA-Z0-9_]*/
+COMMENT: /\/\/[^\n]*/
+
+%import common.WS
+%ignore WS
+%ignore COMMENT
