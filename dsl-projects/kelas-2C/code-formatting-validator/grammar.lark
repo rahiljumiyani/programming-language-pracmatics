@@ -1,0 +1,19 @@
+start: "format" LANGUAGE "{" rule+ "}"
+
+?rule: indentation_rule
+     | max_line_rule
+     | trailing_rule
+
+indentation_rule: "indentation" ":" "spaces" INT
+
+max_line_rule: "max_line_length" ":" INT
+
+trailing_rule: "trailing_whitespace" ":" BOOL
+
+LANGUAGE: "python"
+
+BOOL: "true" | "false"
+
+%import common.INT
+%import common.WS
+%ignore WS
