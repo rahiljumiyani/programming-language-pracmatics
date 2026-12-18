@@ -1,0 +1,28 @@
+start: config? class_decl+
+
+config: "config" "{" setting+ "}"
+setting: NAME "=" NUMBER ";"
+
+class_decl: "class" NAME "{" member* "}"
+?member: field_decl | method_decl
+field_decl: "field" NAME ":" NAME ";"
+
+method_decl: "method" NAME "(" [param_list] ")" "{" statement* "}"
+param_list: NAME ("," NAME)*
+
+?statement: assign_stmt | call_stmt | if_stmt | loop_stmt | return_stmt
+assign_stmt: NAME "=" expr ";"
+call_stmt: NAME "(" [arg_list] ")" ";"
+if_stmt: "if" "(" expr ")" "{" statement* "}"
+loop_stmt: "while" "(" expr ")" "{" statement* "}"
+return_stmt: "return" expr? ";"
+
+arg_list: expr ("," expr)*
+?expr: NAME | NUMBER | STRING | NAME "(" [arg_list] ")"
+
+NAME: /[a-zA-Z_][a-zA-Z0-9_]*/
+STRING: /"[^"]*"/
+%import common.NUMBER
+%import common.WS
+%ignore WS
+%ignore /\/\/[^\n]*/
