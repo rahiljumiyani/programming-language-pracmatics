@@ -1,0 +1,1 @@
+TRANSFORM umur TRIM

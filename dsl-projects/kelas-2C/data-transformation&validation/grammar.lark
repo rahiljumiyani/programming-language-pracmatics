@@ -1,0 +1,17 @@
+// Sebuah program berisi satu atau lebih perintah
+start: perintah+
+
+?perintah: transform | validate
+
+transform: "TRANSFORM" NAMA OPERASI
+validate: "VALIDATE" NAMA "BETWEEN" ANGKA "AND" ANGKA  -> between
+        | "VALIDATE" NAMA "CONTAINS" TEKS              -> contains
+
+OPERASI: "TRIM" | "TITLECASE"
+
+%import common.CNAME -> NAMA
+%import common.INT -> ANGKA
+%import common.ESCAPED_STRING -> TEKS
+%import common.WS
+%ignore WS
+%ignore /#[^\n]*/

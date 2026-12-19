@@ -1,0 +1,2 @@
+# Valid: TITLECASE saja
+TRANSFORM nama TITLECASE

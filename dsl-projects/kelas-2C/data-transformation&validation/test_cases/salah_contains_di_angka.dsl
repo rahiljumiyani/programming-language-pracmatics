@@ -1,0 +1,1 @@
+VALIDATE umur CONTAINS "1"

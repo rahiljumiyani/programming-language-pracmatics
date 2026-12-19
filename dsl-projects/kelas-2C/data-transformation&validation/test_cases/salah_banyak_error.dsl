@@ -1,0 +1,2 @@
+VALIDATE alamat CONTAINS "x"
+TRANSFORM umur TRIM
