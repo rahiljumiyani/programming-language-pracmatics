@@ -37,7 +37,8 @@ Domain-Specific Language (DSL) dapat menjawab masalah ini. Dengan DSL, aturan da
 - **Sumber referensi:** Guido van Rossum, Barry Warsaw, & Alyssa Coghlan, *PEP 8 – Style Guide for Python Code*, https://peps.python.org/pep-0008/#naming-conventions
 - **Ketentuan yang digunakan:**
   - **Class:** menggunakan gaya `CapWords` / `PascalCase` (contoh: `UserAccount`).
-  - **Method (dan Function):** menggunakan gaya `snake_case`, yaitu huruf kecil yang dipisahkan dengan *underscore* (contoh: `get_balance`).
+  - **Function:** menggunakan gaya `snake_case`, yaitu huruf kecil yang dipisahkan dengan *underscore* (contoh: `calculate_total`).
+  - **Method:** menggunakan gaya `snake_case`, yaitu huruf kecil yang dipisahkan dengan *underscore* (contoh: `get_balance`).
   - **Variable:** menggunakan gaya `snake_case` (contoh: `total_items`).
   - **Constant:** menggunakan gaya `UPPER_SNAKE_CASE`, yaitu huruf kapital yang dipisahkan dengan *underscore* (contoh: `MAX_RETRY`).
 - **Alasan pemilihan acuan:** PEP 8 merupakan panduan gaya resmi yang paling luas digunakan dalam ekosistem Python. Ketentuan penamaannya terdokumentasi dengan jelas untuk setiap jenis entitas kode (`class`, `function`, `method`, `variable`, dan `constant`) serta menjadi rujukan utama berbagai linter Python seperti Pylint dan `pep8-naming`, sehingga relevan untuk menyelesaikan permasalahan konsistensi dan keterbacaan kode.
@@ -166,6 +167,8 @@ Pernyataan `preset` hanya boleh muncul di bagian paling atas file DSL (dijaga la
 | `variable` | `snake_case` | `true` | `false` | `["l", "O", "I"]` |
 | `constant` | `UPPER_SNAKE_CASE` | `true` | `true` | `["l", "O", "I"]` |
 
+> *Catatan:* `constant` memiliki `allow_dunder: true` agar konstanta khusus level modul Python (seperti `__all__` dan `__version__`) tetap dianggap valid, sedangkan `class` dan `variable` umumnya tidak menggunakan format *dunder*.
+
 **Perbedaan properti `exclude` dan `forbid`:**
 - **`exclude`:** daftar nama yang **dikecualikan** dari pemeriksaan (dianggap valid meskipun melanggar `style` atau `min_length`, misalnya `["i", "j", "k"]` untuk variabel perulangan).
 - **`forbid`:** daftar nama yang **dilarang keras** digunakan (selalu dilaporkan sebagai pelanggaran, misalnya `["l", "O", "I"]` sesuai bagian *Names to Avoid* di PEP 8).
@@ -186,6 +189,7 @@ Setelah Lark membentuk *parse tree* dan `Transformer` mengubahnya menjadi strukt
    - Satu jenis `ENTITY` hanya boleh didefinisikan dalam satu blok `rule` (mencegah penimpaan tak sengaja).
    - Properti yang sama (misalnya dua kali `style:` dalam satu blok `rule`) ditolak sebagai *semantic error*.
 2. **Konsistensi Batasan Panjang (`min_length` dan `max_length`):**
+   - Karena grammar memakai token `common.INT`, nilai negatif (misalnya `-1`) sudah ditolak pada tahap parsing (*syntax error*), sedangkan nilai `0` lolos parser dan ditolak pada tahap *semantic analysis*.
    - Nilai `min_length` dan `max_length` harus bernilai ≥ 1.
    - Jika keduanya didefinisikan, nilai `min_length` tidak boleh lebih besar daripada `max_length` (`min_length > max_length` → *semantic error*).
 3. **Deteksi Kontradiksi `exclude` vs `forbid`:** Jika sebuah nama muncul sekaligus di daftar `exclude` dan `forbid` pada entitas yang sama, *semantic analyzer* melaporkannya sebagai kontradiksi aturan (*semantic error*).
@@ -195,6 +199,7 @@ Setelah Lark membentuk *parse tree* dan `Transformer` mengubahnya menjadi strukt
    - Pada `preset pep8`, `forbid: []` **diizinkan** karena berfungsi mereset daftar larangan bawaan (`["l", "O", "I"]`), sedangkan `exclude: []` menghasilkan *warning*.
    - Pada `preset none`, `forbid: []` maupun `exclude: []` menghasilkan *warning* karena tidak memiliki efek.
 7. **Override Gaya Non-PEP 8:** Mengubah gaya suatu entitas di luar konvensi PEP 8 (misalnya `rule constant { style: camelCase }`) bersifat **valid** sebagai fitur aturan kustom proyek (opsional menampilkan catatan *warning* jika `preset pep8` aktif, bukan *error*).
+8. **File Hanya Berisi `preset` Tanpa Blok `rule`:** Secara sintaks, `start: preset_stmt rule_stmt* | rule_stmt+` mengizinkan file tanpa blok `rule` selama ada `preset`. Pada `preset pep8`, ini **valid** dan menggunakan seluruh aturan default PEP 8. Pada `preset none` tanpa `rule`, *semantic analyzer* memberikan *warning* karena tidak ada aturan yang akan divalidasi.
 
 ### 6.4 Tahap 2: Klasifikasi Entitas AST Python dan Validasi Penamaan
 Jika file aturan DSL lolos tahap 1, file sumber Python (`.py`) diproses menggunakan `ast.parse()` dan ditelusuri melalui `ast.NodeVisitor`:
@@ -203,7 +208,7 @@ Jika file aturan DSL lolos tahap 1, file sumber Python (`.py`) diproses mengguna
    - **`class`:** seluruh definisi `ast.ClassDef`.
    - **`method`:** seluruh definisi `ast.FunctionDef` / `ast.AsyncFunctionDef` yang berada di dalam blok `ClassDef`.
    - **`function`:** seluruh definisi `ast.FunctionDef` / `ast.AsyncFunctionDef` di luar blok `ClassDef`.
-   - **`constant`:** *assignment* (`ast.Assign` / `ast.AnnAssign`) pada level modul (*global scope*) atau yang memiliki anotasi tipe `Final`.
+   - **`constant`:** *assignment* (`ast.Assign` / `ast.AnnAssign`) pada level modul (*global scope*) atau yang memiliki anotasi tipe `Final` (heuristik statis; pada Python nyata tidak semua variabel global merupakan konstanta, misalnya `app = Flask(__name__)`).
    - **`variable`:** *assignment* di dalam fungsi/method, atribut instance (`self.<nama>`), parameter fungsi/method (selain `self`/`cls`), serta target perulangan `for`.
 
 2. **Urutan Evaluasi Aturan Validasi per Identifier:**
@@ -211,10 +216,10 @@ Jika file aturan DSL lolos tahap 1, file sumber Python (`.py`) diproses mengguna
    1. **Cek `forbid`:** Jika nama termasuk dalam daftar `forbid`, langsung dilaporkan sebagai pelanggaran.
    2. **Cek `exclude`:** Jika nama termasuk dalam daftar `exclude`, pemeriksaan dilewati (dianggap valid).
    3. **Cek `allow_dunder`:** Jika nama berbentuk *dunder* (`__nama__`, seperti `__init__`) dan `allow_dunder: true`, pemeriksaan dilewati.
-   4. **Penanganan `allow_leading_underscore`:** Jika nama diawali `_` (seperti `_helper`): apabila `allow_leading_underscore: true`, awalan `_` dilepas sementara sebelum pengecekan pola; apabila `false`, dilaporkan sebagai pelanggaran.
-   5. **Cek `style`:** Nama yang telah dinormalisasi dicocokkan terhadap pola `STYLE` yang berlaku.
-   6. **Cek `prefix` dan `suffix`:** Memastikan nama diawali `prefix` dan/atau diakhiri `suffix` jika dikonfigurasi.
-   7. **Cek `min_length` dan `max_length`:** Memastikan panjang nama berada dalam rentang yang diizinkan.
+   4. **Penanganan `allow_leading_underscore`:** Jika nama diawali `_` (termasuk awalan tunggal `_helper` maupun *name mangling* `__private`): apabila `allow_leading_underscore: true`, seluruh awalan `_` (`lstrip("_")`) dilepas sementara sebelum evaluasi `style`, `prefix`/`suffix`, serta `min_length`/`max_length` (khusus nama *throwaway* `_`, pemeriksaan dianggap valid). Apabila `allow_leading_underscore: false`, langsung dilaporkan sebagai pelanggaran.
+   5. **Cek `style`:** Nama yang telah dinormalisasi (tanpa awalan `_`) dicocokkan terhadap pola `STYLE` yang berlaku.
+   6. **Cek `prefix` dan `suffix`:** Memastikan nama yang telah dinormalisasi diawali `prefix` dan/atau diakhiri `suffix` jika dikonfigurasi.
+   7. **Cek `min_length` dan `max_length`:** Memastikan panjang nama yang telah dinormalisasi berada dalam rentang yang diizinkan.
    8. **Pelaporan Hasil:** Setiap pelanggaran dicatat lengkap dengan nomor baris, jenis entitas, nama identifier, aturan yang dilanggar, serta alasan penolakan (menggunakan `message` kustom jika disediakan, atau pesan bawaan yang informatif).
 
 ## 7. Implementasi
@@ -235,7 +240,7 @@ Jelaskan hasil dan keterbatasan DSL yang dikembangkan.
 
 ## Panduan Proyek DSL
 
-1. [Buka Template Proyek DSL](templates/README.md)
-2. [Buka Dokumentasi Perkuliahan](docs/README.md)
-3. [Buka Folder Pengumpulan Proyek](dsl-projects/)
+1. [Buka Template Proyek DSL](../../../templates/README.md)
+2. [Buka Dokumentasi Perkuliahan](../../../docs/README.md)
+3. [Buka Folder Pengumpulan Proyek](../../)
 
