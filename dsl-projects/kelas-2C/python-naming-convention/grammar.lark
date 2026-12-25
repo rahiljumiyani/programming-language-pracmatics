@@ -1,0 +1,46 @@
+// Grammar DSL: NAPY CONPY (Python Naming Convention Validator)
+// Parser: Lark (LALR(1))
+
+start: preset_stmt rule_stmt*
+     | rule_stmt+
+
+preset_stmt: "preset" PRESET_NAME
+
+rule_stmt: "rule" ENTITY "{" constraint+ "}"
+
+?constraint: style_prop
+           | min_length_prop
+           | max_length_prop
+           | prefix_prop
+           | suffix_prop
+           | allow_leading_underscore_prop
+           | allow_dunder_prop
+           | exclude_prop
+           | forbid_prop
+           | message_prop
+
+style_prop: "style" ":" STYLE
+min_length_prop: "min_length" ":" INT
+max_length_prop: "max_length" ":" INT
+prefix_prop: "prefix" ":" ESCAPED_STRING
+suffix_prop: "suffix" ":" ESCAPED_STRING
+allow_leading_underscore_prop: "allow_leading_underscore" ":" BOOL
+allow_dunder_prop: "allow_dunder" ":" BOOL
+exclude_prop: "exclude" ":" string_list
+forbid_prop: "forbid" ":" string_list
+message_prop: "message" ":" ESCAPED_STRING
+
+string_list: "[" [ESCAPED_STRING ("," ESCAPED_STRING)*] "]"
+
+PRESET_NAME: "pep8" | "none"
+ENTITY: "class" | "method" | "function" | "variable" | "constant"
+STYLE: "CapWords" | "snake_case" | "UPPER_SNAKE_CASE" | "camelCase" | "lowercase"
+BOOL: "true" | "false"
+
+COMMENT: /#[^\n]*/
+
+%import common.INT
+%import common.ESCAPED_STRING
+%import common.WS
+%ignore WS
+%ignore COMMENT
