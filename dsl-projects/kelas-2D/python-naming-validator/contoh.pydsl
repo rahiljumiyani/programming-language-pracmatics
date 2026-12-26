@@ -1,0 +1,6 @@
+# contoh
+class UserAccount;
+class user_profile;
+method GetUserName;
+variable order_count;
+constant api_key;

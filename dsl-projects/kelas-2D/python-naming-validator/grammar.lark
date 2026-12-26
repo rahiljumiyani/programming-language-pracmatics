@@ -1,0 +1,25 @@
+// grammar.lark - Python Naming Convention Validator DSL (PyNameDSL)
+// Parser: LALR(1). Struktur sintaks saja; aturan PEP 8 dicek di semantic analysis (main.py).
+
+start: statement+
+
+statement: class_block
+         | simple_decl ";"
+
+class_block: CLASS_KW IDENTIFIER "{" member_decl* "}"
+
+member_decl: (METHOD_KW | VARIABLE_KW | CONSTANT_KW) IDENTIFIER ";"
+
+simple_decl: (CLASS_KW | METHOD_KW | VARIABLE_KW | CONSTANT_KW) IDENTIFIER
+
+CLASS_KW: "class"
+METHOD_KW: "method"
+VARIABLE_KW: "variable"
+CONSTANT_KW: "constant"
+IDENTIFIER: /[a-zA-Z_][a-zA-Z0-9_]*/
+
+COMMENT: /#[^\n]*/
+
+%import common.WS
+%ignore WS
+%ignore COMMENT
