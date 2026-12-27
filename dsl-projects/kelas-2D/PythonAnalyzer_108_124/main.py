@@ -189,6 +189,78 @@ def extract_imports(file_path, parser):
 
     return imports
 
+def extract_imports_structured(file_path, parser):
+    """Mengambil import Python dalam bentuk data terstruktur."""
+    source_code = file_path.read_bytes()
+    tree = parser.parse(source_code)
+
+    imports = []
+
+    def get_text(node):
+        return source_code[node.start_byte:node.end_byte].decode("utf-8")
+
+    def parse_import_item(node):
+        """Mengambil nama import dan alias jika tersedia."""
+        if node.type == "aliased_import":
+            children = node.named_children
+
+            return {
+                "name": get_text(children[0]),
+                "alias": get_text(children[1])
+            }
+
+        return {
+            "name": get_text(node),
+            "alias": None
+        }
+
+    def visit(node):
+        if node.type == "import_statement":
+            for child in node.named_children:
+                if child.type in ("dotted_name", "aliased_import"):
+                    item = parse_import_item(child)
+
+                    imports.append({
+                        "type": "import",
+                        "module": item["name"],
+                        "alias": item["alias"],
+                        "level": 0
+                    })
+
+        elif node.type == "import_from_statement":
+            children = node.named_children
+
+            if not children:
+                return
+
+            module_node = children[0]
+            module_text = get_text(module_node)
+
+            level = 0
+
+            if module_node.type == "relative_import":
+                level = len(module_text) - len(module_text.lstrip("."))
+                module_text = module_text[level:]
+
+            imported_names = [
+                parse_import_item(child)
+                for child in children[1:]
+            ]
+
+            imports.append({
+                "type": "from_import",
+                "module": module_text,
+                "names": imported_names,
+                "level": level
+            })
+
+        for child in node.children:
+            visit(child)
+
+    visit(tree.root_node)
+
+    return imports
+
 
 def resolve_module(module_name, root_path):
     """Mencari file Python yang sesuai dengan nama modul."""
@@ -265,6 +337,89 @@ def resolve_imports(import_statements, root_path):
 
     return dependencies
 
+def resolve_imports_structured(import_statements, root_path, source_file):
+    """Mengubah structured import menjadi path file internal project."""
+    root_path = Path(root_path).resolve()
+    source_file = Path(source_file).resolve()
+
+    dependencies = set()
+
+    def add_dependency(module_name):
+        if not module_name:
+            return
+
+        target = resolve_module(module_name, root_path)
+
+        if target and target != source_file:
+            dependencies.add(target)
+
+    def resolve_relative_module(module_name, level):
+        """
+        Mengubah relative import menjadi nama modul absolut
+        berdasarkan lokasi file yang melakukan import.
+        """
+        source_module = source_file.relative_to(root_path).with_suffix("")
+        parts = list(source_module.parts)
+
+        # File __init__.py dianggap sebagai bagian package,
+        # sedangkan file Python biasa bukan bagian package.
+        if parts[-1] == "__init__":
+            package_parts = parts[:-1]
+        else:
+            package_parts = parts[:-1]
+
+        # level 1 berarti package saat ini.
+        # level 2 berarti naik satu package.
+        remove_count = level - 1
+
+        if remove_count > len(package_parts):
+            return None
+
+        if remove_count:
+            package_parts = package_parts[:-remove_count]
+
+        if module_name:
+            package_parts.extend(module_name.split("."))
+
+        return ".".join(package_parts)
+
+    for statement in import_statements:
+        import_type = statement.get("type")
+        module_name = statement.get("module", "")
+        level = statement.get("level", 0)
+
+        if import_type == "import":
+            add_dependency(module_name)
+
+        elif import_type == "from_import":
+            if level > 0:
+                module_name = resolve_relative_module(module_name, level)
+
+            if module_name is None:
+                continue
+
+            # Cari package atau modul dasar.
+            add_dependency(module_name)
+
+            # Cari kemungkinan submodul dari nama yang diimpor.
+            for item in statement.get("names", []):
+                imported_name = item.get("name")
+
+                if not imported_name or imported_name == "*":
+                    continue
+
+                if not imported_name.isidentifier():
+                    continue
+
+                full_module_name = (
+                    f"{module_name}.{imported_name}"
+                    if module_name
+                    else imported_name
+                )
+
+                add_dependency(full_module_name)
+
+    return dependencies
 
 def build_dependency_graph(config, config_path):
     """Membangun graph dependency antarfile Python."""
@@ -277,11 +432,16 @@ def build_dependency_graph(config, config_path):
     for file_path in files:
         relative_path = file_path.relative_to(root_path).as_posix()
 
-        import_statements = extract_imports(file_path, parser)
+        # Mengambil import dalam bentuk terstruktur.
+        import_statements = extract_imports_structured(
+            file_path, parser
+        )
 
-        resolved_dependencies = resolve_imports(
+        # Mencari file internal yang menjadi dependency.
+        resolved_dependencies = resolve_imports_structured(
             import_statements,
             root_path,
+            file_path,
         )
 
         graph[relative_path] = sorted(
@@ -297,16 +457,19 @@ def analyze_dependencies(config, config_path):
     """Menganalisis import seluruh file Python yang ditemukan."""
     files = find_python_files(config, config_path)
     parser = create_python_parser()
-    root_path = resolve_root(config, config_path)
 
     results = {}
 
     for file_path in files:
-        relative_path = file_path.relative_to(root_path).as_posix()
-        results[relative_path] = extract_imports(file_path, parser)
+        relative_path = file_path.relative_to(
+            resolve_root(config, config_path)
+        ).as_posix()
+
+        results[relative_path] = extract_imports_structured(
+            file_path, parser
+        )
 
     return results
-
 
 def parse_config(config_path):
     """Mem-parsing dan memvalidasi konfigurasi PyDepSpec."""
