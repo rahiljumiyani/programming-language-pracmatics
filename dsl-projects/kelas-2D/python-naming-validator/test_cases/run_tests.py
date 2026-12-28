@@ -36,6 +36,11 @@ CASES = [
     ("TC-23", "variable x;\nvariable x;", "Semantic: duplikasi di scope sama", "SEMANTIC ERROR"),
     ("TC-24", "variable x;\nclass A { variable x; }", "Valid: nama sama beda scope", "VALID"),
     ("TC-25", "# komentar\nvariable ok_name; # komentar akhir", "Valid: komentar diabaikan", "VALID"),
+    ("TC-26", "classFoo;", "Syntax error: keyword menempel", "SYNTAX ERROR"),
+    ("TC-27", "variablex;", "Syntax error: keyword menempel", "SYNTAX ERROR"),
+    ("TC-28", "class _Private;", "Valid: class internal", "VALID"),
+    ("TC-29", "constant _MAX;", "Valid: constant internal", "VALID"),
+    ("TC-30", "variable a;\nmethod a;", "Semantic: nama sama beda kategori", "SEMANTIC ERROR"),
 ]
 
 
