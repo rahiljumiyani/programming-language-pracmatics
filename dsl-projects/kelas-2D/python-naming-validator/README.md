@@ -4,9 +4,9 @@
 - **Nama DSL:** PyNameDSL (Python Naming Convention Validator DSL)
 - **Nama Kelompok:** [ISI NAMA KELOMPOK]
 - **Anggota Kelompok:**
-  1. [ISI NAMA LENGKAP] ([ISI NIM])
-  2. Fathia [ISI NAMA LENGKAP] ([ISI NIM])
-- **Kelas:** 2D
+  1. Ivanka Bunga Aulia (251524105)
+  2. Fathia Indira Salsabila (251524098)
+- **Kelas:** 2D D4
 - **Topik DSL:** Python Naming Convention DSL, yaitu memvalidasi penamaan `class`, `method`, `variable`, dan `constant` sesuai konvensi Python (PEP 8).
 
 ## 2. Latar Belakang dan Tujuan
@@ -30,6 +30,8 @@ Tujuan DSL ini:
 | Variable names `lowercase_with_underscores` | `variable` harus snake_case |
 | Constants `UPPER_CASE_WITH_UNDERSCORES` | `constant` harus UPPER_SNAKE_CASE |
 | Jangan memakai `l`, `O`, `I` sebagai nama karakter tunggal | Nama `l`, `O`, `I` ditolak untuk semua kategori |
+
+Catatan: PEP 8 melarang `l`, `O`, `I` sebagai nama variabel satu karakter; penerapannya ke semua kategori adalah keputusan DSL ini. DSL ini juga mengizinkan satu `_` di awal nama class dan constant sebagai penanda pemakaian internal.
 
 - **Alasan pemilihan acuan:** PEP 8 adalah panduan gaya resmi komunitas Python, dipakai luas oleh linter (pycodestyle, flake8, pylint), dan aturan penamaannya tegas serta dapat diformalkan menjadi grammar dan aturan validasi. Pemetaan lengkap ada di `docs/rancangan-dsl.md`.
 
@@ -59,13 +61,15 @@ class_block: CLASS_KW IDENTIFIER "{" member_decl* "}"
 member_decl: (METHOD_KW | VARIABLE_KW | CONSTANT_KW) IDENTIFIER ";"
 simple_decl: (CLASS_KW | METHOD_KW | VARIABLE_KW | CONSTANT_KW) IDENTIFIER
 ```
+Parser memakai `lexer="basic"` agar keyword yang menempel dengan nama, seperti `classFoo;`, ditolak.
+
 Penjelasan tiap aturan: lihat `docs/rancangan-dsl.md`.
 
 ## 6. Rules dan Semantic Analysis
 Parser sengaja menerima semua identifier yang valid secara leksikal (`[a-zA-Z_][a-zA-Z0-9_]*`). Pelanggaran PEP 8 baru terdeteksi di semantic analysis, karena validitas sebuah nama bergantung pada kategori deklarasinya (konteks).
 
 Urutan pemeriksaan di `Pep8SemanticAnalyzer`:
-1. **Symbol Table** `(scope, category, name) -> line`: deklarasi ganda pada scope dan kategori yang sama menghasilkan `SEMANTIC ERROR`. Nama sama pada scope berbeda diperbolehkan.
+1. **Symbol Table** `(scope, name) -> line`: deklarasi ganda pada scope yang sama, walaupun beda kategori, menghasilkan `SEMANTIC ERROR`. Nama sama pada scope berbeda diperbolehkan.
 2. **Karakter terlarang**: nama `l`, `O`, `I` menghasilkan `INVALID`.
 3. **Pola regex PEP 8** per kategori. Jika gagal, `INVALID` beserta saran nama yang benar.
 
@@ -85,7 +89,7 @@ python test_cases/run_tests.py # jalankan seluruh test case
 Kode keluar: `0` semua valid, `1` ada pelanggaran, `2` galat lexical/syntax.
 
 ## 8. Pengujian
-25 test case (valid, lexical error, syntax error, semantic error) dijalankan otomatis dengan `test_cases/run_tests.py`. Hasil: **25 dari 25 lulus**. Rincian di [`test_cases/test_cases.md`](test_cases/test_cases.md).
+30 test case (valid, lexical error, syntax error, semantic error) dijalankan otomatis dengan `test_cases/run_tests.py`. Hasil: **30 dari 30 lulus**. Rincian di [`test_cases/test_cases.md`](test_cases/test_cases.md).
 
 Keluaran contoh bawaan:
 ```
@@ -103,6 +107,10 @@ Keterbatasan:
 - Belum mendukung class bersarang, inheritance, serta penamaan module/package.
 - Regex PascalCase memakai versi sederhana; aturan nuansa seperti akronim tidak dibahas khusus.
 - PEP 8 adalah panduan, sehingga proyek tertentu boleh menyimpang; DSL ini menerapkannya secara ketat.
+- Pemisahan kata tidak terdeteksi, sehingga `getdata` dianggap valid.
+- Nama seperti `MAX` diterima sebagai class.
+- Method menerima semua nama `__nama__`, padahal PEP 8 melarang membuat dunder baru.
+- Awalan `__nama` (name mangling) tidak didukung.
 
 ## 10. Referensi
 1. van Rossum, G., Warsaw, B., & Coghlan, A. PEP 8 – Style Guide for Python Code. https://peps.python.org/pep-0008/
