@@ -11,7 +11,6 @@ Dokumen ini menjelaskan standar acuan yang dipakai dan bagaimana setiap ketentua
 | JLS | The Java Language Specification, Java SE 21 | §3.8 Identifiers, §8.8 Constructor Declarations | Aturan bahasa (bukan sekadar gaya) |
 
 ### 1.1 Ringkasan ketentuan yang diambil
-
 **Oracle Code Conventions bab 9**
 - Package: huruf kecil semua (ASCII).
 - Class: kata benda; setiap kata diawali huruf kapital (UpperCamelCase); memakai kata utuh, singkatan hanya jika lebih umum dari bentuk panjangnya (URL, HTML).
@@ -71,7 +70,7 @@ Tingkat: **ERROR** = melanggar ketentuan yang tegas di acuan; **WARNING** = acua
 | R10 | Variabel lokal (termasuk `final` lokal) | lowerCamelCase, `final` lokal bukan konstanta | `lowerCamelCase` | ERROR | ORA bab 9; GJS §5.2.7 | `final int count` | `final int COUNT` |
 | R11 | Type variable (generic) | Satu huruf kapital (+angka) atau nama class + `T` | `TypeVariable` | ERROR | GJS §5.2.8 | `<T>`, `<RequestT>` | `<t>`, `<Type>` |
 | R12 | Semua identifier | Tidak diawali/diakhiri `_` atau `$`; tanpa prefix gaya `m`/`s_` | cek karakter awal/akhir dan prefix `s_`/`m` + huruf kapital | ERROR | ORA bab 9; GJS §5.1 | `name` | `_name`, `$name`, `mName`, `name_` |
-| R13 | Semua identifier | Hanya huruf dan angka ASCII | `^[A-Za-z0-9_]+$` | ERROR | GJS §5.1 | `harga` | `hargaRp€` |
+| R13 | Semua identifier | Hanya huruf dan angka ASCII | `^[A-Za-z0-9_]+$` | ERROR | GJS §5.1 | `harga` | `hargaé` |
 | R14 | Field, parameter, variabel lokal | Nama satu huruf hanya untuk variabel sementara (`i,j,k,m,n,c,d,e`), terutama dihindari pada parameter method public | panjang nama = 1 dan bukan variabel loop / temporer | WARNING | ORA bab 9; GJS §5.2.6 | `for (int i ...)` | `public void setX(int x)` |
 | R15 | Constructor | Nama wajib sama dengan nama class | bandingkan nama constructor dengan nama class induk | ERROR | JLS §8.8 | `class Order { Order() {} }` | (tidak sama dengan nama class) |
 
@@ -83,6 +82,8 @@ Tingkat: **ERROR** = melanggar ketentuan yang tegas di acuan; **WARNING** = acua
 - Penanganan akronim gaya Google §5.3 (lihat 1.2).
 - Pemeriksaan makna kata (class kata benda, method kata kerja).
 - Pemeriksaan "deeply immutable" pada konstanta. Semua field `static final` diperlakukan sebagai konstanta.
+- Karakter mata uang selain `$` (misalnya `harga€`). Karakter ini sah menurut JLS, tetapi tidak dikenali parser Tree-sitter, sehingga dilaporkan sebagai error sintaks dan bukan pelanggaran R13.
+- `serialVersionUID`. Nama ini ditentukan oleh Java, tetapi tetap dinilai melanggar R06 karena berupa field `static final`. Bisa dikecualikan dengan menambah `allow "serialVersionUID"` pada R06.
 - Nama test JUnit yang memakai garis bawah (GJS §5.2.3) dan unnamed variable `_` (GJS §5.2.9).
 
 ## 5. Rancangan sintaks DSL

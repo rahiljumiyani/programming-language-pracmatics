@@ -98,7 +98,31 @@ Penjelasan tiap produksi:
 
 Daftar aturan R01-R15 dan sumbernya: [docs/rancangan-dsl.md](docs/rancangan-dsl.md).
 
-_(PIC: Muhammad Iqbal - proses semantic analysis, diisi pada tahap implementasi.)_
+Semantic analysis berjalan dalam dua tahap, keduanya ada di `semantic.py`.
+
+### 6.1 Pemeriksaan file DSL
+
+Grammar hanya memeriksa bentuk tulisan. Fungsi `periksa_dsl` memeriksa maknanya dan menolak file DSL jika:
+
+1. pattern yang dipakai belum didefinisikan, atau didefinisikan lebih dari sekali;
+2. ID rule di luar R01-R15, atau dipakai lebih dari sekali;
+3. regex tidak sah, misalnya `/^[A$/`;
+4. `same_as class` dipakai untuk target selain constructor;
+5. rule hanya berisi `allow`, sehingga tidak ada yang diperiksa.
+
+Semua kesalahan dilaporkan sekaligus beserta nomor barisnya, dan pemeriksaan kode Java tidak dilanjutkan.
+
+### 6.2 Penilaian nama Java
+
+Setiap nama dari kode Java dinilai oleh fungsi `nilai_nama`:
+
+1. Ambil rule yang targetnya sesuai dengan jenis nama. Target `identifier` berlaku untuk semua jenis.
+2. Jika nama ada di daftar `allow`, rule itu dilewati.
+3. Semua kondisi lain harus terpenuhi. Jika ada satu yang gagal, nama tersebut melanggar rule.
+
+Status akhir sebuah nama adalah `FAIL` jika melanggar rule dengan severity `error`, `WARN` jika hanya melanggar rule `warning`, `PASS` jika tidak ada pelanggaran, dan `SKIP` jika tidak ada rule yang berlaku untuknya.
+
+Jenis nama ditentukan dari posisinya di kode, bukan dari bentuk tulisannya. Contohnya, field dianggap konstanta hanya jika memiliki modifier `static` dan `final`, atau berada di dalam interface (JLS §9.3). Karena itu `final int COUNT` di dalam method tetap dinilai sebagai variabel lokal.
 
 ## 7. Implementasi
 
@@ -127,3 +151,4 @@ _(Diisi di akhir.)_
 2. Google. *Google Java Style Guide: 5. Naming*. https://google.github.io/styleguide/javaguide.html#s5-naming
 3. Gosling, J., dkk. *The Java Language Specification, Java SE 21 Edition*, §3.8 Identifiers dan §8.8 Constructor Declarations. https://docs.oracle.com/javase/specs/jls/se21/html/index.html
 4. Lark - a parsing toolkit for Python. https://github.com/lark-parser/lark
+5. Tree-sitter grammar untuk Java. https://github.com/tree-sitter/tree-sitter-java
