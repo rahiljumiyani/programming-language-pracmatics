@@ -105,19 +105,19 @@ def suggest(category, name):
 
 class Pep8SemanticAnalyzer:
     RULES = {
-        "class": (re.compile(r"^[A-Z][a-zA-Z0-9]*$"),
+        "class": (re.compile(r"^_?[A-Z][a-zA-Z0-9]*$"),
                   "PascalCase/CapWords (contoh: UserAccount)"),
         "method": (re.compile(r"^(_?[a-z][a-z0-9_]*|__[a-z][a-z0-9_]*__)$"),
                    "snake_case (contoh: calculate_total, _helper, __init__)"),
         "variable": (re.compile(r"^_?[a-z][a-z0-9_]*$"),
                      "snake_case (contoh: total_price)"),
-        "constant": (re.compile(r"^[A-Z][A-Z0-9_]*$"),
+        "constant": (re.compile(r"^_?[A-Z][A-Z0-9_]*$"),
                      "UPPER_SNAKE_CASE (contoh: MAX_RETRY)"),
     }
     FORBIDDEN_SINGLE_CHARS = {"l", "O", "I"}
 
     def __init__(self):
-        self.symbol_table = {}   # (scope, category, name) -> line
+        self.symbol_table = {}   # (scope, name) -> line
         self.results = []
 
     def _add(self, status, node, message):
@@ -125,7 +125,7 @@ class Pep8SemanticAnalyzer:
                                    node.category, node.name, message))
 
     def validate_node(self, node):
-        key = (node.scope, node.category, node.name)
+        key = (node.scope, node.name)
         if key in self.symbol_table:
             self._add("SEMANTIC ERROR", node,
                       f"dideklarasikan ganda pada scope '{node.scope}' "
@@ -161,7 +161,7 @@ class Pep8SemanticAnalyzer:
 # ---------- 4. Pipeline ----------
 def parse(source, grammar_path=GRAMMAR_PATH):
     parser = Lark(Path(grammar_path).read_text(encoding="utf-8"),
-                  parser="lalr", propagate_positions=True)
+                  parser="lalr", lexer="basic", propagate_positions=True)
     try:
         return DSLTransformer().transform(parser.parse(source))
     except UnexpectedCharacters as e:
