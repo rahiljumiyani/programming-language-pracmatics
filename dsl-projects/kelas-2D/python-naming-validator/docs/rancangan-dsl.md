@@ -11,14 +11,14 @@
 
 | Ketentuan PEP 8 | Grammar (`grammar.lark`) | Rule semantik (`main.py`) | Regex |
 |---|---|---|---|
-| Class: CapWords | `CLASS_KW IDENTIFIER` (global) / `class_block` | `RULES["class"]` | `^[A-Z][a-zA-Z0-9]*$` |
+| Class: CapWords | `CLASS_KW IDENTIFIER` (global) / `class_block` | `RULES["class"]` | `^_?[A-Z][a-zA-Z0-9]*$` |
 | Method: lowercase_with_underscores | `METHOD_KW IDENTIFIER` (global) / `member_decl` | `RULES["method"]` | `^(_?[a-z][a-z0-9_]*\|__[a-z][a-z0-9_]*__)$` |
 | Non-public: awalan `_` | idem | bagian `_?` pada regex method dan variable | |
 | Magic method: `__nama__` | idem | alternatif `__[a-z][a-z0-9_]*__` pada method | |
 | Variable: lowercase_with_underscores | `VARIABLE_KW IDENTIFIER` / `member_decl` | `RULES["variable"]` | `^_?[a-z][a-z0-9_]*$` |
-| Constant: UPPER_CASE_WITH_UNDERSCORES | `CONSTANT_KW IDENTIFIER` / `member_decl` | `RULES["constant"]` | `^[A-Z][A-Z0-9_]*$` |
+| Constant: UPPER_CASE_WITH_UNDERSCORES | `CONSTANT_KW IDENTIFIER` / `member_decl` | `RULES["constant"]` | `^_?[A-Z][A-Z0-9_]*$` |
 | Hindari `l`, `O`, `I` | `IDENTIFIER` menerima nama 1 huruf | `FORBIDDEN_SINGLE_CHARS` | |
-| (turunan) tidak boleh ada nama ganda | struktur scope (`class_block`) | Symbol Table `(scope, category, name)` | |
+| (turunan) tidak boleh ada nama ganda | struktur scope (`class_block`) | Symbol Table `(scope, name)` | |
 
 ## 3. Arsitektur Pemrosesan
 ```
@@ -50,5 +50,5 @@ Secara sintaksis `class user_account;` dan `class UserAccount;` sama-sama berben
 
 ## 7. Keputusan Rancangan dan Batasan
 - Nama sama pada scope berbeda diperbolehkan (`variable x;` global dan di dalam class).
-- Satu nama yang sama pada scope+kategori yang sama dianggap duplikasi.
+- Nama yang sama pada scope yang sama dianggap duplikasi, walaupun kategorinya berbeda.
 - Class bersarang dan inheritance sengaja dikeluarkan dari ruang lingkup agar grammar tetap sederhana dan bebas konflik.
