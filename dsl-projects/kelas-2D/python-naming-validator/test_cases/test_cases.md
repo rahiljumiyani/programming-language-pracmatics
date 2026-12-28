@@ -32,8 +32,13 @@ Keterangan hasil: `VALID` = sesuai PEP 8; `INVALID` = melanggar PEP 8 (semantic)
 | TC-23 | `variable x;\nvariable x;` | Semantic: duplikasi di scope sama | SEMANTIC ERROR | SEMANTIC ERROR | Lulus |
 | TC-24 | `variable x;\nclass A { variable x; }` | Valid: nama sama beda scope | VALID | VALID | Lulus |
 | TC-25 | `# komentar\nvariable ok_name; # komentar akhir` | Valid: komentar diabaikan | VALID | VALID | Lulus |
+| TC-26 | `classFoo;` | Syntax error: keyword menempel | SYNTAX ERROR | SYNTAX ERROR | Lulus |
+| TC-27 | `variablex;` | Syntax error: keyword menempel | SYNTAX ERROR | SYNTAX ERROR | Lulus |
+| TC-28 | `class _Private;` | Valid: class internal | VALID | VALID | Lulus |
+| TC-29 | `constant _MAX;` | Valid: constant internal | VALID | VALID | Lulus |
+| TC-30 | `variable a;\nmethod a;` | Semantic: nama sama beda kategori | SEMANTIC ERROR | SEMANTIC ERROR | Lulus |
 
-Total: 25 kasus, 25 lulus, 0 gagal.
+Total: 30 kasus, 30 lulus, 0 gagal.
 
 ## Contoh Keluaran Galat
 Lexical error (`variable user@name;`):
